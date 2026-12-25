@@ -15,6 +15,7 @@ By the owner:
 
 - The service encourages saving and leads on to investing.
 - Version 1 only guides. Holding and investing customers' money is postponed.
+- Users get a nudge when they are close to buying something.
 - The old application is cleared out and the repository renamed.
 
 Proposed, open to correction:
@@ -117,6 +118,34 @@ A user can invite up to nine people to a challenge by link. Members see first
 names and weekly streaks only, never amounts, goals or balances. Anyone can
 leave at any time.
 
+### 6. Pause before you buy
+
+```
++--------------------------------------+
+| About to spend EUR 60?               |
+| That is about 2 weeks of saving      |
+| for "Trip to Japan".                 |
+|                                      |
+| [ Skip it and save ]  [ Buy anyway ] |
+| [ Remind me tomorrow ]               |
++--------------------------------------+
+```
+
+There are two ways in:
+
+- **Online:** an optional browser extension for computers recognises checkout
+  pages and shows the nudge.
+- **Anywhere:** an "I'm about to buy" button in the web app, where the user
+  types the price. This also covers shops and phones.
+
+"Skip it and save" opens the deposit form with the price filled in. Nothing
+counts as saved until the user transfers the money and records it. "Buy
+anyway" closes the nudge without comment or effect on the streak.
+
+Limits: the extension will miss some checkouts and will not work in most phone
+browsers. Automatic detection in physical shops would need a phone app with
+location access, so it is outside version 1.
+
 ## Rules that matter
 
 - **Weekly target:** (goal amount + unfilled buffer - goal savings) divided by
@@ -126,6 +155,10 @@ leave at any time.
   not matter.
 - **Missed or skipped week:** the streak pauses. It neither grows nor resets.
 - **Withdrawals** are recorded without penalty and do not affect the streak.
+- **Purchase nudge:** weeks shown are the price divided by the weekly target.
+  At most three nudges a day and one per shop per day. The user sets a minimum
+  price (default EUR 20) and can mute a shop or turn nudges off. Groceries,
+  pharmacies, medical and utility payments are excluded where recognised.
 - **Backdating:** a deposit can be entered for the previous week, no earlier.
 - **Mistakes** are corrected with a new entry, so history stays traceable.
 - **Money** is stored as whole cents, never as decimals.
@@ -142,6 +175,7 @@ leave at any time.
 | `granary/content/it/` | Guides, tax notes and official links, each with a review date. |
 | `granary/reminders/` | Weekly email job. |
 | `web/` | Mobile-first screens. |
+| `extension/` | Checkout detection and the purchase nudge. |
 
 Main records: user, goal, entry (deposit, withdrawal, investment, correction),
 week status, challenge, challenge member, lesson progress.
@@ -153,6 +187,11 @@ Reminder failures are retried and never block the app.
 **Privacy and security:** adults only; email and password sign-in with hashed
 passwords, email verification and reset; collect no bank details; encrypted
 connections; export and deletion of all user data; no advertising trackers.
+
+**Extension privacy:** pages are checked on the user's own computer. The sites
+visited, basket contents and card details are never sent to Granary or stored.
+It asks for browser access at install, with a plain explanation of why. Only a
+price is passed on, and only when the user chooses "Skip it and save".
 
 **Testing:** unit tests for every rule above, including week boundaries, year
 end and clock changes; API tests that users cannot read each other's data;
@@ -175,9 +214,10 @@ Each stage ends with something usable. Move on when its check passes.
 | 0. Validate | Clickable screens shown to 8-10 target users | Most can set a goal unaided and can say that Granary does not hold money |
 | 1. Habit | Accounts, goals, weekly entries, streaks, buffer | A user can go from sign-up to a second week |
 | 2. Return | Reminders, corrections, data export and deletion | Reminders arrive in the right week and deletion is complete |
-| 3. Learn | Investing guides, illustrations, checklist | Legal review passed; users can explain the risks |
-| 4. Together | Friend challenges | Tests show that amounts are never exposed |
-| 5. Pilot | 50-100 invited users for 12 weeks | Targets below |
+| 3. Pause | "I'm about to buy" button first, then the browser extension | Nudges appear on most of a fixed list of 20 popular shops, never on excluded ones, and send no browsing data |
+| 4. Learn | Investing guides, illustrations, checklist | Legal review passed; users can explain the risks |
+| 5. Together | Friend challenges | Tests show that amounts are never exposed |
+| 6. Pilot | 50-100 invited users for 12 weeks | Targets below |
 
 **Pilot targets** (starting guesses, not benchmarks): 60% of users record a
 second week, 35% save in at least 8 of 12 weeks, and fewer than 5% say saving

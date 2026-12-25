@@ -5,6 +5,5 @@ __pycache__/
 *.db-shm
 .venv/
 venv/
+.env
 .DS_Store
-demo/dati.json
-demo/logisticmaster-demo.html

@@ -1,6 +1,6 @@
 # Granary: design and plan
 
-Status: draft, awaiting approval. "Granary" is a working name; trademark and
+Status: approved on 2026-12-25, for Italy only. "Granary" is a working name; trademark and
 domain checks have not been done.
 
 ## Why
@@ -16,14 +16,12 @@ By the owner:
 - The service encourages saving and leads on to investing.
 - Version 1 only guides. Holding and investing customers' money is postponed.
 - Users get a nudge when they are close to buying something.
+- Italy only, in Italian and euros.
 - The old application is cleared out and the repository renamed.
 
 Proposed, open to correction:
 
 - **Audience:** adults with regular income who have never invested.
-- **Pilot country:** Italy, in Italian and euros, because the previous product
-  was built for that market. Country text, tax notes and official links live
-  in one country file so that this can change cheaply.
 - **Name:** Granary.
 
 ## Goals
@@ -37,7 +35,7 @@ Proposed, open to correction:
 
 - Holding or moving money, connecting to bank accounts, placing orders.
 - Recommending a named fund, share, bank or broker.
-- Native mobile apps, more than one country, paid plans.
+- Native mobile apps, other countries or languages, paid plans.
 
 ## What would make this a failure
 
@@ -201,8 +199,8 @@ browser tests for the main journey; accessibility checks to WCAG 2.2 AA.
 
 General education is treated differently from personal investment advice, but
 the line depends on wording and context. Version 1 therefore names no product
-and never says "you should buy". Before the public launch, a lawyer in the
-pilot country should review the investing content, the time-horizon rule, the
+and never says "you should buy". Before the public launch, a lawyer in
+Italy should review the investing content, the time-horizon rule, the
 privacy notice and the terms.
 
 ## Plan
@@ -228,8 +226,7 @@ licensed partner. If it does not, fix the habit before adding money movement.
 
 ## Open questions for the owner
 
-1. Is Italy the right pilot country?
-2. Is this meant to become a business? Version 1 has no revenue, and
+1. Is this meant to become a business? Version 1 has no revenue, and
    commission from product providers would conflict with neutral guidance.
 
 ## Left to the builder

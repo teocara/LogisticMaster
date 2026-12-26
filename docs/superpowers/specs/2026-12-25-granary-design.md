@@ -15,10 +15,12 @@ native iPhone app only if at least 3 purchases were skipped and the reminders
 were not switched off. This document will be revised after the trial.
 
 The owner's higher priority is helping friends who are afraid of losing money.
-`prototype/simula.html` lets them live through ten invented years, crash
-included, with pretend money. It must stay unrigged: some stories end in a loss
-and in one of them selling is the better choice. It never pushes anyone to
-invest, stores nothing and recommends no product.
+`prototype/simula.html` shows what 30 years of idle savings buy, then replays
+the MSCI World index from 1996 to 2025 on EUR 5,000-200,000 with two real
+crashes to live through. It uses published returns, never raised ones, and
+always shows counterexamples (the decade after 1999, Japan after 1989). It
+stores nothing and recommends no product. The data is in US dollars; a euro
+series should replace it if one can be verified.
 
 ## Why
 

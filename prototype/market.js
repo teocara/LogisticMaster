@@ -1,45 +1,33 @@
-// Quattro storie di mercato inventate. Non sono previsioni ne' dati storici.
-export const MONTHS = 120;
-export const STORIES = {
-  ripresa: {name: 'Crollo e ripresa', crash: 62, points: [[0, 100], [54, 131], [62, 79], [90, 118], [120, 158]]},
-  tardi: {name: 'Crollo verso la fine', crash: 106, points: [[0, 100], [40, 125], [98, 165], [106, 99], [120, 112]]},
-  discesa: {name: 'Discesa lunga', crash: 44, points: [[0, 100], [36, 112], [44, 80], [84, 50], [120, 58]]},
-  scossa: {name: 'Scossa passeggera', crash: 58, points: [[0, 100], [52, 135], [58, 107], [120, 175]]},
-};
+// Indice MSCI World, rendimento annuo netto in dollari (dividendi reinvestiti).
+// 2012-2025: scheda MSCI "MSCI World Index (USD)". 1996-2011: due raccolte concordi
+// (adrianoriggi.it/mercati, alphacubator.com/analysis/WORLD.X). Costi e tasse esclusi.
+export const FIRST = 1996;
+export const RETURNS = [
+  13.48, 15.76, 24.34, 24.93, -13.18, -16.82, -19.89, 33.11, 14.72, 9.49,
+  20.07, 9.04, -40.71, 29.99, 11.76, -5.54, 15.83, 26.68, 4.94, -0.87,
+  7.51, 22.40, -8.71, 27.67, 15.90, 21.82, -18.14, 23.79, 18.67, 21.09,
+];
+// Fine degli anni in cui la simulazione chiede che cosa fare.
+export const STOPS = [2002, 2008];
 
-export function prices(id) {
-  const {points} = STORIES[id];
-  return Array.from({length: MONTHS + 1}, (_, m) => {
-    const i = Math.max(1, points.findIndex(([x]) => x >= m));
-    const [[a, from], [b, to]] = [points[i - 1], points[i]];
-    const t = (m - a) / (b - a);
-    // Le piccole oscillazioni si annullano nei punti fissati.
-    const wiggle = 0.05 * Math.sin(Math.PI * t) * Math.sin(m * 1.9);
-    return from * (to / from) ** t * (1 + wiggle);
-  });
+// Valore a inizio 1996 e poi alla fine di ogni anno.
+// flips: {2002: true} vuol dire che a fine 2002 si esce, o si rientra se si era fuori.
+export function simulate(sum, flips) {
+  let value = sum, invested = true;
+  return [sum, ...RETURNS.map((r, i) => {
+    if (invested) value *= 1 + r / 100;
+    if (flips[FIRST + i]) invested = !invested;
+    return Math.round(value);
+  })];
 }
 
-export const dropAt = (price, month) => Math.round((1 - price[month] / Math.max(...price.slice(0, month + 1))) * 100);
-
-// crash: keep | stop | sell. later (un anno dopo): resume | stay.
-// Chi si ferma o vende continua a mettere la stessa cifra da parte, senza investirla.
-export function simulate(price, monthly, {crashAt, crash = 'keep', later = 'stay'}) {
-  let units = 0, cash = 0, investing = true;
-  const out = [{paid: 0, value: 0}];
-  for (let m = 1; m <= MONTHS; m++) {
-    if (investing) units += monthly / price[m - 1]; else cash += monthly;
-    out.push({paid: monthly * m, value: Math.round(units * price[m] + cash)});
-    if (m === crashAt && crash !== 'keep') {
-      investing = false;
-      if (crash === 'sell') { cash = units * price[m]; units = 0; }
-    }
-    if (m === crashAt + 12 && crash !== 'keep' && later === 'resume') {
-      investing = true;
-      if (crash === 'sell') { units = cash / price[m]; cash = 0; }
-    }
-  }
-  return out;
+// Calo del mercato, in percentuale, dal massimo di fine anno precedente.
+export function drop(year) {
+  const market = simulate(1e8, {}).slice(0, year - FIRST + 2);
+  let from = market.length - 1;
+  while (from > 0 && market[from - 1] > market[from]) from--;
+  return Math.round((1 - market.at(-1) / market[from]) * 100);
 }
 
-// Quanto comprano questi soldi, ai prezzi di oggi, se i prezzi salgono ogni anno.
+// Quanto comprano questi soldi, ai prezzi di partenza, se i prezzi salgono ogni anno.
 export const buys = (cents, years, inflationPct) => Math.round(cents / (1 + inflationPct / 100) ** years);

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Prova senza soldi</title>
-<meta name="claude:search" content="Simulazione in italiano per chi ha paura di investire. Si vede prima quanto perdono valore i soldi fermi sul conto, poi si sceglie una cifra finta al mese, si vivono dieci anni in pochi minuti, si decide che cosa fare durante un crollo e si vede come va a finire, anche in perdita. Un campo di grano fa da grafico, giallo e rosso papavero. Gioco educativo sugli investimenti con storie inventate.">
+<meta name="claude:search" content="Simulazione in italiano per chi ha paura di investire. Si vede quanto perdono valore i soldi fermi sul conto, quali aziende contiene un indice mondiale e come sarebbe andata dal 1996 al 2025, con due crolli in cui scegliere se vendere. Silos e campo di grano, giallo e rosso papavero. Gioco educativo con dati storici MSCI World.">
 <link rel="stylesheet" href="styles.css">
 <style>
 body { padding-bottom: 24px }
@@ -13,10 +13,7 @@ body { padding-bottom: 24px }
 .chart .crop { fill: light-dark(#d18a0c, #c08a1c) } .chart .edge { fill: none; stroke: var(--ink); stroke-width: 3; stroke-linejoin: round }
 .chart .paid { fill: none; stroke: var(--ink); stroke-width: 2; stroke-dasharray: 5 5 } .chart text { fill: var(--ink); font: 600 14px Gabarito, sans-serif }
 .now { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px } .now b { display: block; font-size: clamp(28px, 8.5vw, 40px); line-height: 1.1; font-variant-numeric: tabular-nums }
-.amounts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px } .amounts legend { grid-column: 1 / -1; margin-bottom: 8px; padding: 0 }
-fieldset .amounts label { position: relative; justify-content: center; min-height: 52px; border: 2px solid var(--line); border-radius: 10px; font-weight: 600; cursor: pointer }
-.amounts input { position: absolute; opacity: 0; inset: 0; width: 100%; height: 100%; cursor: pointer }
-.amounts label:has(:checked) { background: var(--ink); color: var(--bg); border-color: var(--ink) } .amounts label:has(:focus-visible) { outline: 3px solid var(--ink); outline-offset: 3px }
+#anno { font-variant-numeric: tabular-nums } #valore { font-variant-numeric: tabular-nums } .total { font-size: 19px; font-weight: 600 } .facts { padding-left: 20px; display: grid; gap: 8px }
 .lines { display: grid; gap: 14px } .lines .mine { font-weight: 700 } .loss { color: var(--red); font-weight: 600 }
 input[type=range] { padding: 0 !important; border: 0 !important; background: none; accent-color: var(--red); min-height: 44px }
 .chart .on { text-anchor: middle; fill: light-dark(#fff, #1b1509); font-size: 15px }
@@ -25,7 +22,7 @@ input[type=range] { padding: 0 !important; border: 0 !important; background: non
 </style>
 </head>
 <body>
-<p class="banner">Soldi finti e storie inventate. Niente viene salvato o inviato.</p>
+<p class="banner">Soldi finti. Niente viene salvato o inviato.</p>
 <main id="main"><h1>Prova senza soldi</h1></main>
 <script type="module" src="simula.js"></script>
 </body>

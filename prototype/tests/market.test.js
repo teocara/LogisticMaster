@@ -1,41 +1,34 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {MONTHS, STORIES, prices, simulate, dropAt, buys} from '../market.js';
-const end = (id, crash, later) => simulate(prices(id), 5000, {crashAt: STORIES[id].crash, crash, later}).at(-1);
+import {RETURNS, FIRST, STOPS, simulate, drop, buys} from '../market.js';
+const last = (...a) => simulate(10000000, ...a).at(-1);
 
-test('flat prices give back exactly what was paid', () => {
-  const flat = Array(MONTHS + 1).fill(100);
-  for (const crash of ['keep', 'stop', 'sell']) {
-    const r = simulate(flat, 5000, {crashAt: 50, crash, later: 'resume'});
-    assert.equal(r.length, MONTHS + 1);
-    assert.deepEqual(r[0], {paid: 0, value: 0});
-    assert.deepEqual(r.at(-1), {paid: 600000, value: 600000});
-  }
+test('thirty years of data, 1996 to 2025', () => {
+  assert.equal(RETURNS.length, 30); assert.equal(FIRST, 1996);
+  assert.equal(RETURNS[2008 - FIRST], -40.71); assert.equal(RETURNS[2025 - FIRST], 21.09);
 });
-test('after selling the value no longer moves with the market', () => {
-  const r = simulate(prices('ripresa'), 5000, {crashAt: 62, crash: 'sell', later: 'stay'});
-  assert.equal(r[100].value - r[99].value, 5000);
+test('growth matches the published long-run figure', () => {
+  // MSCI: 7,53% annuo netto in dollari da fine 2000 ad agosto 2026, con +13,10% nel 2026.
+  const since2001 = RETURNS.slice(5).reduce((p, r) => p * (1 + r / 100), 1.131);
+  assert.ok(Math.abs((since2001 ** (1 / 25.67) - 1) * 100 - 7.53) < 0.05);
+});
+test('staying invested multiplies by about ten', () => {
+  const all = simulate(10000000, {});
+  assert.equal(all.length, 31); assert.equal(all[0], 10000000);
+  assert.equal(Math.round(all.at(-1) / 1000000), 101);
+});
+test('selling freezes the value, coming back follows the market', () => {
+  const out = simulate(10000000, {2002: true});
+  assert.equal(out.at(-1), out[2002 - FIRST + 1]);
+  assert.ok(last({2002: true, 2008: true}) > last({2002: true}));
+  assert.ok(last({}) > last({2002: true, 2008: true}));
+});
+test('drops and the lost decade', () => {
+  assert.deepEqual(STOPS.map(drop), [42, 41]);
+  const lost = RETURNS.slice(2000 - FIRST, 2010 - FIRST).reduce((p, r) => p * (1 + r / 100), 1);
+  assert.equal(Math.round((lost - 1) * 100), -2);
 });
 test('purchasing power', () => {
-  assert.equal(buys(1000000, 10, 2), 820348);
-  assert.equal(buys(1000000, 0, 4), 1000000);
-  assert.equal(buys(1000000, 10, 0), 1000000);
-});
-test('the past does not depend on the choice', () => {
-  for (const id in STORIES) {
-    const at = c => simulate(prices(id), 5000, {crashAt: STORIES[id].crash, crash: c})[STORIES[id].crash];
-    assert.deepEqual(at('keep'), at('sell'));
-  }
-});
-test('coming back after selling follows the market again', () => {
-  assert.notEqual(end('ripresa', 'sell', 'resume').value, end('ripresa', 'sell', 'stay').value);
-  assert.notEqual(end('ripresa', 'stop', 'resume').value, end('ripresa', 'stop', 'stay').value);
-});
-test('stories are not rigged', () => {
-  const ids = Object.keys(STORIES), keep = ids.map(id => end(id, 'keep').value);
-  assert.equal(keep.filter(v => v > 600000).length, 2, String(keep));
-  assert.equal(keep.filter(v => v < 570000).length, 2, String(keep));
-  assert.ok(end('discesa', 'sell', 'stay').value > end('discesa', 'keep').value);
-  assert.ok(end('ripresa', 'keep').value > end('ripresa', 'sell', 'stay').value);
-  for (const id of ids) assert.ok(dropAt(prices(id), STORIES[id].crash) >= 18, id);
+  assert.equal(buys(10000000, 30, 2), 5520709);
+  assert.equal(buys(10000000, 0, 2), 10000000);
 });

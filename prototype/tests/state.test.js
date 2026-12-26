@@ -58,3 +58,9 @@ test('corrupt storage', () => {
   for (const bad of ['{', 'null', '5', '{"goal":5,"entries":"x"}'])
     assert.equal(createStore({...fake(), getItem: () => bad}, T).get().goal, null);
 });
+test('editing the goal never makes savings negative', () => {
+  const s = createStore(fake(), T);
+  s.setGoal({...goal, saved: 5000}); s.addEntry({id: 'a', type: 'withdrawal', amount: 4000});
+  s.setGoal({...goal, saved: 0});
+  assert.equal(s.get().saved, 0); assert.equal(s.get().goalSaved, 0); assert.equal(s.get().target, 5200);
+});

@@ -23,14 +23,14 @@ export function createStore(storage, today) {
     const {goal, entries, weeks, skipped} = structuredClone(data);
     const currentWeek = weeks.length + 1;
     const initial = goal?.saved ?? 0;
-    const saved = initial + sum(entries);
+    const saved = Math.max(0, initial + sum(entries));
     const thisWeek = entries.filter(e => e.week === currentWeek && e.type === 'deposit').reduce((t, e) => t + e.amount, 0);
     const buffer = goal ? bufferTarget(goal.monthly) : 0;
     const parts = allocate(saved, buffer);
     const now = addDays(today, weeks.length * 7);
     const weeksLeft = goal ? weeksUntil(now, goal.date) : 0;
     // La quota si calcola su quanto c'era a inizio settimana, cosi' non cambia a ogni versamento.
-    const atStart = initial + sum(entries.filter(e => e.week < currentWeek));
+    const atStart = Math.max(0, initial + sum(entries.filter(e => e.week < currentWeek)));
     return {
       goal, entries, weeks, skipped, currentWeek, saved, thisWeek, weeksLeft, today: now,
       buffer: {target: buffer, saved: parts.buffer}, goalSaved: parts.goal,

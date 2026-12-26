@@ -1,5 +1,6 @@
 import {formatEuro} from './rules.js';
-import {MONTHS, STORIES, dropAt, prices, simulate} from './market.js';
+import {silo} from './screens.js';
+import {MONTHS, STORIES, buys, dropAt, prices, simulate} from './market.js';
 
 const main = document.getElementById('main'), $ = id => document.getElementById(id);
 const eur = c => formatEuro(Math.round(c / 100) * 100);
@@ -8,7 +9,9 @@ const LABELS = {keep: 'Continuare a investire', stop: 'Fermarsi e tenere tutto',
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const forced = new URLSearchParams(location.search).get('storia');
 
-let g, phase = 'start', played = [], frame = 0, lockUntil = 0;
+const idle = {sum: 1000000, years: 10, prices: 2};
+const tens = c => formatEuro(Math.round(c / 1000) * 1000);
+let g, phase = 'conto', played = [], frame = 0, lockUntil = 0;
 const story = () => STORIES[g.id];
 const run = (id = g.id, crash = g.crash, later = g.later) => simulate(prices(id), g.monthly, {crashAt: STORIES[id].crash, crash, later});
 
@@ -41,7 +44,37 @@ function show(name, html, focus = true) {
   if (focus) { scrollTo(0, 0); const h = main.querySelector('h1'); h.tabIndex = -1; h.focus({preventScroll: true}); }
 }
 
+const chips = (name, legend, list, now) => `<fieldset><div class="amounts" role="radiogroup" aria-labelledby="l-${name}"><legend id="l-${name}">${legend}</legend>
+  ${list.map(([id, v, t]) => `<label><input type="radio" name="${name}" id="${id}" value="${v}" ${v === now ? 'checked' : ''}>${t}</label>`).join('')}</div></fieldset>`;
+
+function idleResult() {
+  const {sum, years: y, prices: p} = idle, left = buys(sum, y, p), share = left / sum * 100;
+  $('silos').innerHTML = `<svg class="chart" viewBox="0 0 360 250" role="img" aria-label="Sul conto restano ${eur(sum)}, ma comprano quanto ${tens(left)} di oggi">
+    <path class="hill" d="M-900 178H0q90-40 190-12t170-14h900v98H-900z"/><path class="field-far" d="M-900 206H0q120-22 360 0h900v44H-900z"/>
+    ${silo(62, 96, 146, 100, 'a')}${silo(204, 96, 146, share, 'b')}<rect class="field-near" x="-900" y="220" width="2160" height="30"/>
+    <text class="on" x="110" y="240">Sul conto</text><text class="on" x="252" y="240">Cosa compri</text></svg>`;
+  $('potere').innerHTML = `<p>Tra ${y === 1 ? '1 anno' : `${y} anni`} sul conto leggi ancora ${eur(sum)}, ma comprano quanto</p><p class="big">${tens(left)}</p>
+    <p>${p ? `di oggi. Il numero non cambia, le cose che puoi comprarci sì: circa il ${Math.round(100 - share)}% in meno.` : 'di oggi. Se i prezzi restano fermi, non perdi nulla.'}</p>`;
+  $('anni-v').textContent = y === 1 ? '1 anno' : `${y} anni`;
+}
+
 const views = {
+  conto(focus = true) {
+    show('conto', `<section class="sky"><div class="body top"><h1>Cosa succede ai soldi fermi sul conto?</h1></div><div id="silos"></div></section>
+      <section class="body"><div class="week" id="potere"></div>
+      <form id="fermi">
+        <div class="field"><label for="anni">Per quanto tempo: <span id="anni-v"></span></label><input type="range" id="anni" min="1" max="20" value="${idle.years}"></div>
+        ${chips('somma', 'Quanti soldi', [1000, 5000, 10000, 20000].map(e => [`s${e}`, e * 100, eur(e * 100)]), idle.sum)}
+        ${chips('prezzi', 'Quanto salgono i prezzi ogni anno', [0, 1, 2, 4].map(p => [`p${p}`, p, `${p}%`]), idle.prices)}
+      </form>
+      <p class="hint">Sono ipotesi. In Italia i prezzi sono saliti in media del 5,7% nel 2023 e dell'1,5% nel 2025 (Istat).</p>
+      <h2>Allora è sbagliato tenerli lì?</h2>
+      <p>No. I soldi per le emergenze e quelli che ti servono presto devono restare disponibili. E se il conto paga interessi, recuperi una parte della perdita, o tutta.</p>
+      <p>La domanda riguarda solo i soldi che non ti servono per molti anni: lì ogni scelta ha un rischio. Fermi perdono valore piano, investiti possono crescere oppure calare molto.</p>
+      <button class="btn" data-do="prova">E se li investissi? Prova</button></section>`, focus);
+    idleResult();
+  },
+
   start(focus = true) {
     g = {monthly: g?.monthly ?? 5000, crash: 'keep', later: 'stay', month: 0, id: 'ripresa'};
     show('start', `<section class="sky"><div class="body top"><h1>Prova a investire senza soldi</h1></div>${chart(run(), STORIES.ripresa.crash)}</section>
@@ -49,7 +82,7 @@ const views = {
       <p>Può andare bene o male. A volte finirai in perdita, come può succedere davvero.</p>
       <form id="via"><fieldset><div class="amounts" role="radiogroup" aria-labelledby="q"><legend id="q">Quanti soldi finti metti ogni mese?</legend>
       ${[2500, 5000, 10000, 20000].map(c => `<label><input type="radio" name="cifra" id="c${c / 100}" value="${c}" ${c === g.monthly ? 'checked' : ''}>${eur(c)}</label>`).join('')}</div></fieldset>
-      <button class="btn">Inizia i dieci anni</button></form></section>`, focus);
+      <button class="btn">Inizia i dieci anni</button></form><button class="btn quiet" data-do="conto">Rivedi i soldi fermi sul conto</button></section>`, focus);
   },
 
   run() {
@@ -102,18 +135,20 @@ const views = {
     const line = (label, v, max, mine) => `<div class="pot ${mine ? 'mine' : ''}"><div class="row"><span>${label}</span><span class="${v < p.paid ? 'loss' : ''}">${eur(v)}</span></div><div class="bar" aria-hidden="true"><i style="width:${v / max * 100}%"></i></div></div>`;
     const choices = ['keep', 'stop', 'sell'].map(c => [LABELS[c], run(g.id, c, 'stay').at(-1).value, c === g.crash && g.later === 'stay']);
     if (g.later === 'resume') choices.push([g.crash === 'sell' ? 'Vendere e poi rientrare' : 'Fermarsi e poi ricominciare', p.value, true]);
+    choices.push(['Lasciare tutto sul conto', p.paid, false]);
     const stories = Object.keys(STORIES).map(id => [STORIES[id].name, run(id).at(-1).value, id === g.id]);
     const top = l => Math.max(p.paid, ...l.map(r => r[1]));
     const best = choices.reduce((a, b) => (b[1] > a[1] ? b : a));
     show('end', `<section class="sky ${diff < 0 ? 'storm' : ''}"><div class="body top"><h1>${Math.abs(diff) < 100 ? 'Sei in pari' : diff > 0 ? `Hai ${eur(diff)} in più` : `Hai perso ${eur(-diff)}`}</h1><p>Dopo dieci anni</p></div>${chart(data, MONTHS)}</section>
       <section class="body">${figures(p)}
       <h2>Le altre scelte, nella stessa storia</h2><div class="lines" id="scelte">${choices.map(([n, v, me]) => line(n + (me ? ' (la tua scelta)' : ''), v, top(choices), me)).join('')}</div>
-      <p>Qui avrebbe reso di più: <strong>${best[0].toLowerCase()}</strong>. Durante il crollo, però, nessuno poteva saperlo.</p>
+      <p>Qui sarebbe finita meglio: <strong>${best[0].toLowerCase()}</strong>. Durante il crollo, però, nessuno poteva saperlo.</p>
+      <h2>E con i prezzi saliti?</h2>
+      <p id="oggi">Se i prezzi salgono del 2% all'anno, i tuoi ${eur(p.value)} comprano quanto ${eur(buys(p.value, 10, 2))} di oggi. I ${eur(p.paid)} lasciati sul conto senza interessi, quanto ${eur(buys(p.paid, 10, 2))}.</p>
       <h2>Le tue scelte, in altre storie</h2><div class="lines" id="storie">${stories.map(([n, v, me]) => line(n + (me ? ' (questa)' : ''), v, top(stories), me)).join('')}</div>
       <p>In rosso, i casi in cui avresti meno di ${eur(p.paid)}, cioè quanto hai messo. Le storie sono inventate: non dicono quanto è probabile ciascuna. Costi e tasse sono esclusi.</p>
       <h2>Si può perdere tutto?</h2>
       <p>Con una sola azienda, sì: può fallire. Un fondo diversificato ne contiene molte insieme, quindi perdere tutto è molto meno probabile. Un calo del 40% o più, invece, può capitare, e recuperare può richiedere anni.</p>
-      <p>Anche i soldi fermi sul conto rischiano qualcosa: se i prezzi salgono, comprano meno cose.</p>
       <button class="btn" data-do="ancora">Prova un'altra storia</button>
       <h2>E adesso, come ti senti?</h2><div class="actions">
       <button class="btn quiet" data-esci="capire">Vorrei capirne di più</button><button class="btn quiet" data-esci="nonancora">Non ancora</button><button class="btn quiet" data-esci="no">Non fa per me</button></div></section>`);
@@ -131,8 +166,15 @@ const exits = {
 document.addEventListener('click', e => {
   if (performance.now() < lockUntil) { e.preventDefault(); e.stopPropagation(); }
 }, true);
+main.addEventListener('input', e => {
+  if (phase !== 'conto') return;
+  const v = Number(e.target.value);
+  if (e.target.id === 'anni') idle.years = v; else idle[e.target.name === 'somma' ? 'sum' : 'prices'] = v;
+  idleResult();
+});
 main.addEventListener('submit', e => {
   e.preventDefault();
+  if (e.target.id !== 'via') return;
   g = {monthly: Number(new FormData(e.target).get('cifra')), id: pick(), crash: 'keep', later: 'stay', month: 0};
   views.run();
 });
@@ -142,7 +184,8 @@ main.addEventListener('click', e => {
   if (d.crash) { g.crash = d.crash; views.run(); }
   if (d.later) { g.later = d.later; g.month++; views.run(); }
   if (d.do === 'salta') g.skip();
-  if (d.do === 'ancora') views.start();
+  if (d.do === 'conto') views.conto();
+  if (d.do === 'ancora' || d.do === 'prova') views.start();
   if (d.do === 'risultato') views.end();
   if (d.esci) {
     const [title, body] = exits[d.esci];
@@ -152,7 +195,7 @@ main.addEventListener('click', e => {
 });
 addEventListener('resize', () => {
   const svg = main.querySelector('.chart');
-  if (svg && phase !== 'run' && phase !== 'exit') svg.outerHTML = chart(run(), phase === 'start' ? STORIES.ripresa.crash : g.month);
+  if (svg && !['run', 'exit', 'conto'].includes(phase)) svg.outerHTML = chart(run(), phase === 'start' ? STORIES.ripresa.crash : g.month);
 });
-views.start(false);
+views.conto(false);
 lockUntil = 0;

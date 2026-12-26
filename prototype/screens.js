@@ -14,7 +14,7 @@ const field = (id, label, {value = '', hint = '', type = 'text', attrs = ''} = {
     <p class="error" id="${id}-e"></p></div>`;
 const money = (id, label, opts = {}) => field(id, label, {...opts, attrs: 'inputmode="decimal"'});
 
-function silo(x, w, h, fill, id) {
+export function silo(x, w, h, fill, id) {
   const top = 218 - h, level = h * fill / 100;
   return `<g transform="translate(${x} 0)">
     <path class="cast" d="M${w} 218l46 14H10L0 218z"/>

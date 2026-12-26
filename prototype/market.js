@@ -40,3 +40,6 @@ export function simulate(price, monthly, {crashAt, crash = 'keep', later = 'stay
   }
   return out;
 }
+
+// Quanto comprano questi soldi, ai prezzi di oggi, se i prezzi salgono ogni anno.
+export const buys = (cents, years, inflationPct) => Math.round(cents / (1 + inflationPct / 100) ** years);

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {MONTHS, STORIES, prices, simulate, dropAt} from '../market.js';
+import {MONTHS, STORIES, prices, simulate, dropAt, buys} from '../market.js';
 const end = (id, crash, later) => simulate(prices(id), 5000, {crashAt: STORIES[id].crash, crash, later}).at(-1);
 
 test('flat prices give back exactly what was paid', () => {
@@ -15,6 +15,11 @@ test('flat prices give back exactly what was paid', () => {
 test('after selling the value no longer moves with the market', () => {
   const r = simulate(prices('ripresa'), 5000, {crashAt: 62, crash: 'sell', later: 'stay'});
   assert.equal(r[100].value - r[99].value, 5000);
+});
+test('purchasing power', () => {
+  assert.equal(buys(1000000, 10, 2), 820348);
+  assert.equal(buys(1000000, 0, 4), 1000000);
+  assert.equal(buys(1000000, 10, 0), 1000000);
 });
 test('the past does not depend on the choice', () => {
   for (const id in STORIES) {

@@ -10,6 +10,7 @@
 :root[data-theme=light] { color-scheme: light } :root[data-theme=dark] { color-scheme: dark }
 * { box-sizing: border-box; min-width: 0 }
 [hidden] { display: none !important }
+html { scroll-padding-bottom: 96px }
 body { margin: 0; background: var(--bg); color: var(--ink); font: 17px/1.5 Gabarito, "Trebuchet MS", sans-serif; overflow-wrap: anywhere; padding-bottom: 88px }
 h1, h2, h3, p, ul { margin: 0 }
 h1 { font-size: clamp(32px, 9vw, 44px); line-height: 1.05; font-weight: 700; text-wrap: balance; outline: none }

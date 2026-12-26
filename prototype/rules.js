@@ -1,7 +1,7 @@
 // Regole di Granary. Importi in centesimi, date come AAAA-MM-GG.
 
 export function parseEuro(text) {
-  const t = String(text).replace(/[€\s]/g, '');
+  const t = String(text).replace(/euro?|€|\s/gi, '');
   const m = t.match(/^(\d{1,9})(?:[.,](\d{1,2}))?$/)
     ?? t.match(/^([1-9]\d{0,2}(?:\.\d{3}){1,2})(?:,(\d{1,2}))?$/);
   if (!m) return null;

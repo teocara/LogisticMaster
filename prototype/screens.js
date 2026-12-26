@@ -65,7 +65,6 @@ export const screens = {
   },
 
   settimana: s => {
-    const done = s.target === 0;
     return `
     <section class="sky">
       <div class="body top"><h1 tabindex="-1">Settimana ${s.currentWeek}</h1><p id="serie">${weeksText(s.streak)}</p></div>
@@ -73,16 +72,16 @@ export const screens = {
     </section>
     <section class="body">
       <div class="week"><h2>Questa settimana</h2>
-        ${s.target === null ? `<p>${copy.datePassed}</p><a class="link" href="#obiettivo">Cambia la data</a>`
-          : done ? '<p class="big">Hai raggiunto il tuo obiettivo</p>'
+        ${s.reached ? '<p class="big">Hai raggiunto il tuo obiettivo</p>'
+          : s.target === null ? `<p>${copy.datePassed}</p><a class="link" href="#obiettivo">Cambia la data</a>`
           : `<p class="big">${eur(s.thisWeek)} <span>di ${eur(s.target)}</span></p>`}
+        <p class="hint">${copy.recorded}</p>
       </div>
       <a class="btn" href="#versamento">Ho messo da parte dei soldi</a>
       ${s.skipped ? '<p class="note">Settimana saltata. Le settimane che hai già fatto restano.</p>'
         : s.thisWeek ? '' : '<button class="btn quiet" id="salta">Salta questa settimana</button>'}
       ${bar('Riserva per le emergenze', s.buffer.saved, s.buffer.target)}
       ${bar(escapeHtml(s.goal.name), s.goalSaved, s.goal.amount)}
-      <p class="hint">${copy.recorded}</p>
       ${s.target ? `<a class="link" href="#obiettivo">${copy.tooMuch}</a>` : ''}
       <details><summary>Strumenti per la prova</summary>
         <button class="btn quiet" id="prossima">Settimana successiva</button>
@@ -113,7 +112,7 @@ export const screens = {
     const outcomes = [['Scenario negativo', -2], ['Scenario intermedio', 3], ['Scenario positivo', 6]].map(([n, p]) => [n, illustrate(10000, 10, p)]);
     const max = outcomes[2][1];
     return `<section class="body"><h1 tabindex="-1">Prima di investire</h1>
-    ${s.buffer.saved < s.buffer.target ? `<div class="note"><strong>${copy.bufferFirst}</strong> Se arriva una spesa improvvisa, non sarai costretto a vendere nel momento sbagliato. Intanto puoi leggere la guida.</div>` : ''}
+    ${s.buffer.saved < s.buffer.target ? `<div class="note"><strong>${copy.bufferFirst}</strong> Se arriva una spesa improvvisa, è meno probabile che tu debba vendere nel momento sbagliato. Intanto puoi leggere la guida.</div>` : ''}
     ${long ? `<h2>Hai almeno cinque anni</h2>
       <p>Con tanto tempo davanti si può valutare di investire. Un fondo diversificato raccoglie molti titoli insieme: se uno va male, pesa meno sul totale. Non elimina il rischio.</p>
       <h2>I costi contano ogni anno</h2>

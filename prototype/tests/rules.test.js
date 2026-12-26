@@ -7,6 +7,8 @@ test('amounts', () => {
   assert.equal(parseEuro('1500.50'), 150050);
   assert.equal(parseEuro('1.500'), 150000);
   assert.equal(parseEuro(' 25 € '), 2500);
+  assert.equal(parseEuro('25 euro'), 2500);
+  assert.equal(parseEuro('EUR 25'), 2500);
   assert.equal(parseEuro('0'), 0);
   for (const bad of ['', 'abc', '-5', '1,2,3', '0.500', '1,500']) assert.equal(parseEuro(bad), null);
   assert.equal(formatEuro(150050), '1.500,50\u00a0€');

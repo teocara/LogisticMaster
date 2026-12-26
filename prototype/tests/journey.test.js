@@ -52,6 +52,7 @@ async function deposit(amount) {
 test('set a goal', async () => {
   assert.match(await text('main'), /Granary non tiene e non sposta i tuoi soldi\. Restano sul tuo conto\./);
   await page.click('text=Crea il tuo obiettivo');
+  await settle();
   await goal();
   assert.match(await text('main'), /0 € di 52 €/);
   assert.match(await text('main'), /Registrato da te\. Non è il saldo del tuo conto\./);
@@ -72,11 +73,11 @@ test('double tap saves once', async () => {
 test('cannot withdraw more than recorded', async () => {
   await goal(); await deposit('25'); await go('versamento');
   await page.check('#prelievo'); await page.fill('#importo', '30'); await page.click('#salva');
-  assert.match(await text('main'), /Non puoi prelevare più di quanto hai registrato\./);
+  assert.match(await text('main'), /Non puoi riprendere più di quanto hai registrato\./);
 });
 test('skip keeps the streak', async () => {
   await goal(); await deposit('25');
-  await page.click('summary'); await page.click('#prossima'); await page.click('#salta');
+  await page.click('summary'); await page.click('#prossima'); await settle(); await page.click('#salta');
   assert.match(await text('main'), /Settimana 2/);
   assert.equal(await text('#serie'), '1 settimana di risparmio');
 });
@@ -141,4 +142,35 @@ test('friends see no amounts', async () => {
   await goal(); await go('amici');
   const t = await text('main');
   assert.match(t, /Esempio/); assert.doesNotMatch(await text('#sfida'), /€/);
+});
+
+test('double tap on skip and save records nothing', async () => {
+  await goal();
+  for (const dy of [5, 26, 47]) {
+    await go('acquisto'); await page.fill('#prezzo', '60'); await page.click('#pesa'); await settle();
+    const b = await page.locator('#rinuncia').boundingBox();
+    await page.mouse.click(b.x + 100, b.y + dy); await page.waitForTimeout(150); await page.mouse.click(b.x + 100, b.y + dy);
+    await settle();
+    assert.equal(await page.locator('main').getAttribute('data-screen'), 'versamento');
+    await go('settimana'); assert.match(await text('main'), /0 € di 52 €/);
+  }
+});
+test('reminder confirmation is visible above the navigation', async () => {
+  await goal(); await go('acquisto'); await page.fill('#prezzo', '60'); await page.click('#pesa'); await page.click('#domani');
+  await page.waitForTimeout(100);
+  const p = await page.locator('#promemoria').boundingBox(), n = await page.locator('#nav').boundingBox();
+  assert.ok(p.height > 0 && p.y >= 0 && p.y + p.height <= n.y);
+});
+test('changing the price clears the old result', async () => {
+  await goal(); await go('acquisto'); await page.fill('#prezzo', '60'); await page.click('#pesa');
+  await page.fill('#prezzo', '600'); assert.equal(await page.locator('#rinuncia').count(), 0);
+});
+test('self-reported notice shows on the first screen', async () => {
+  await goal();
+  const p = await page.getByText('Registrato da te.').boundingBox(), n = await page.locator('#nav').boundingBox();
+  assert.ok(p.y + p.height <= n.y);
+});
+test('goal reached is announced', async () => {
+  await goal({amount: '100', monthly: '0'}); await deposit('100');
+  assert.match(await text('main'), /Hai raggiunto il tuo obiettivo/); assert.doesNotMatch(await text('main'), /È troppo/);
 });

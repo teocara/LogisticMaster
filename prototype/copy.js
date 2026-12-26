@@ -13,7 +13,8 @@ export const copy = {
     amount: 'Scrivi un importo maggiore di zero, per esempio 1.500.',
     amountOrZero: 'Scrivi un importo, per esempio 800. Va bene anche 0.',
     date: 'Scegli una data futura.',
-    withdrawal: 'Non puoi prelevare più di quanto hai registrato.',
+    initialSaved: 'È troppo poco: hai già ripreso più soldi di così.',
+    withdrawal: 'Non puoi riprendere più di quanto hai registrato.',
   },
   nav: [['settimana', 'Settimana'], ['acquisto', 'Sto per comprare'], ['investire', 'Investire'], ['amici', 'Amici']],
 };

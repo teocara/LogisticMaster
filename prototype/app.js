@@ -13,7 +13,7 @@ let storage = null;
 try { storage = localStorage; } catch { /* bloccato: solo memoria */ }
 const store = createStore(storage, today);
 
-let prefill = null, entryId = null, price = null, lockUntil = 0;
+let prefill = null, entryId = null, price = null, lockUntil = 0, lastClick = -1e9;
 const newId = () => `${Date.now()}-${Math.random()}`;
 
 function render(focus = true) {
@@ -25,6 +25,8 @@ function render(focus = true) {
   main.dataset.screen = name;
   main.innerHTML = screens[name](s, {prefill});
   prefill = null;
+  // Se la schermata cambia per un tocco, il secondo di un doppio tocco cadrebbe su quella nuova.
+  if (performance.now() - lastClick < 400) lockUntil = performance.now() + 400;
   nav.hidden = !s.goal;
   nav.innerHTML = copy.nav.map(([id, label]) => `<a href="#${id}" ${id === name ? 'aria-current="page"' : ''}>${label}</a>`).join('');
   if (focus) { scrollTo(0, 0); main.querySelector('h1').focus({preventScroll: true}); }
@@ -34,8 +36,6 @@ function go(name) {
   if (location.hash === '#' + name) render(); else location.hash = name;
 }
 const say = text => { $('annuncio').textContent = text; };
-// Dopo un salvataggio il secondo tocco cadrebbe sulla schermata nuova.
-const lock = () => { lockUntil = performance.now() + 400; };
 
 function showErrors(errors) {
   for (const p of main.querySelectorAll('.error')) {
@@ -58,14 +58,15 @@ const submit = {
     if (!(v.date > store.get().today)) e.date = copy.errors.date;
     for (const k of ['saved', 'monthly']) if (v[k] === null) e[k] = copy.errors.amountOrZero;
     if (!showErrors(e)) return;
-    store.setGoal(v); lock(); go('settimana');
+    if (!store.setGoal(v)) return void showErrors({saved: copy.errors.initialSaved});
+    go('settimana');
   },
   'form-versamento'() {
     const amount = parseEuro($('importo').value);
     const type = $('prelievo').checked ? 'withdrawal' : 'deposit';
     if (!showErrors(amount ? {} : {importo: copy.errors.amount})) return;
     if (!store.addEntry({id: entryId, type, amount})) return void showErrors({importo: copy.errors.withdrawal});
-    lock(); say('Movimento registrato.'); go('settimana');
+    say('Movimento registrato.'); go('settimana');
   },
   'form-acquisto'() {
     price = parseEuro($('prezzo').value);
@@ -88,14 +89,15 @@ const click = {
   },
   rinuncia() { prefill = price; go('versamento'); },
   compra() { go('settimana'); },
-  domani() { $('promemoria').textContent = copy.reminder; },
+  domani() { $('promemoria').textContent = copy.reminder; $('promemoria').scrollIntoView({block: 'center'}); },
 };
 
 document.addEventListener('click', e => {
-  if (performance.now() < lockUntil) { e.preventDefault(); e.stopPropagation(); }
+  if (performance.now() < lockUntil) { e.preventDefault(); e.stopPropagation(); } else lastClick = performance.now();
 }, true);
 main.addEventListener('submit', e => { e.preventDefault(); submit[e.target.id]?.(); });
 main.addEventListener('click', e => { const b = e.target.closest('button'); if (b) click[b.id]?.(b); });
+main.addEventListener('input', e => { if (e.target.id === 'prezzo') $('esito').innerHTML = ''; });
 addEventListener('hashchange', () => render());
 
 // Quando la pagina viene ripubblicata, si ritrova quello che si stava scrivendo.

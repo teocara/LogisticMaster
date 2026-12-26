@@ -58,9 +58,22 @@ test('corrupt storage', () => {
   for (const bad of ['{', 'null', '5', '{"goal":5,"entries":"x"}'])
     assert.equal(createStore({...fake(), getItem: () => bad}, T).get().goal, null);
 });
-test('editing the goal never makes savings negative', () => {
+test('an edit that makes savings negative is refused', () => {
   const s = createStore(fake(), T);
-  s.setGoal({...goal, saved: 5000}); s.addEntry({id: 'a', type: 'withdrawal', amount: 4000});
-  s.setGoal({...goal, saved: 0});
-  assert.equal(s.get().saved, 0); assert.equal(s.get().goalSaved, 0); assert.equal(s.get().target, 5200);
+  s.setGoal({...goal, saved: 50000}); s.addEntry({id: 'a', type: 'withdrawal', amount: 40000});
+  assert.equal(s.setGoal({...goal, saved: 0}), false);
+  assert.equal(s.get().goal.saved, 50000);
+  s.addEntry(dep('b', 10000)); assert.equal(s.get().saved, 20000);
+});
+test('goal reached follows the current savings', () => {
+  const s = createStore(fake(), T);
+  s.setGoal({...goal, amount: 10000, monthly: 0});
+  s.addEntry(dep('a', 10000));
+  assert.equal(s.get().reached, true); assert.equal(s.get().target, 0);
+  s.nextWeek(); s.addEntry({id: 'b', type: 'withdrawal', amount: 5000});
+  assert.equal(s.get().reached, false); assert.ok(s.get().target > 0);
+});
+test('a deposit cancels the skip', () => {
+  const s = createStore(fake(), T);
+  s.skipWeek(); s.addEntry(dep('a', 2500)); assert.equal(s.get().skipped, false);
 });

@@ -23,29 +23,39 @@ export function createStore(storage, today) {
     const {goal, entries, weeks, skipped} = structuredClone(data);
     const currentWeek = weeks.length + 1;
     const initial = goal?.saved ?? 0;
-    const saved = Math.max(0, initial + sum(entries));
+    const saved = initial + sum(entries);
     const thisWeek = entries.filter(e => e.week === currentWeek && e.type === 'deposit').reduce((t, e) => t + e.amount, 0);
     const buffer = goal ? bufferTarget(goal.monthly) : 0;
     const parts = allocate(saved, buffer);
     const now = addDays(today, weeks.length * 7);
     const weeksLeft = goal ? weeksUntil(now, goal.date) : 0;
     // La quota si calcola su quanto c'era a inizio settimana, cosi' non cambia a ogni versamento.
-    const atStart = Math.max(0, initial + sum(entries.filter(e => e.week < currentWeek)));
+    const atStart = initial + sum(entries.filter(e => e.week < currentWeek));
+    const reached = !!goal && saved >= goal.amount + buffer;
+    const targetFrom = from => weeklyTarget({goal: goal.amount, buffer, saved: from, weeks: weeksLeft});
+    // Se a inizio settimana bastava gia' ma poi si e' ripreso qualcosa, serve una quota nuova.
+    const target = !goal ? null : reached ? 0 : targetFrom(atStart) === 0 ? targetFrom(saved) : targetFrom(atStart);
     return {
       goal, entries, weeks, skipped, currentWeek, saved, thisWeek, weeksLeft, today: now,
       buffer: {target: buffer, saved: parts.buffer}, goalSaved: parts.goal,
-      target: goal ? weeklyTarget({goal: goal.amount, buffer, saved: atStart, weeks: weeksLeft}) : null,
+      target, reached,
       streak: streak(thisWeek > 0 ? [...weeks, 'saved'] : weeks),
     };
   }
 
   return {
     get,
-    setGoal({name, amount, date, saved, monthly}) { data.goal = {name, amount, date, saved, monthly}; save(); },
+    setGoal({name, amount, date, saved, monthly}) {
+      if (saved + sum(data.entries) < 0) return false;
+      data.goal = {name, amount, date, saved, monthly};
+      save();
+      return true;
+    },
     addEntry({id, type, amount}) {
       if (!(amount > 0) || data.entries.some(e => e.id === id)) return false;
       if (type === 'withdrawal' && amount > get().saved) return false;
       data.entries.push({id, type, amount, week: data.weeks.length + 1});
+      if (type === 'deposit') data.skipped = false;
       save();
       return true;
     },

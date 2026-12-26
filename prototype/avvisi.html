@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prima di spendere</title>
+<meta name="claude:search" content="Pagina in italiano da aprire prima di un acquisto. Si scrive il prezzo, si vede quanto potrebbe valere in 10 anni o per l'anticipo di una casa, e si sceglie se rinunciare. Contiene i passaggi e i testi per gli avvisi automatici su iPhone e un registro delle rinunce. Una casa in un campo di grano, giallo e rosso papavero. Freno alle spese impulsive.">
+<link rel="stylesheet" href="styles.css">
+<style>
+.house .wall { fill: light-dark(#fff8e2, #cdb98c) } .house .side { fill: light-dark(#ecd9a3, #a8925f) } .house .pane { fill: light-dark(#5a8fa8, #ffd873) } .house .door { fill: var(--poppy) }
+.sky .scene { height: clamp(150px, 42vw, 240px) } .sky .top { padding-top: 18px }
+nav { grid-template-columns: repeat(3, minmax(0, 1fr)) }
+.total { font-size: 19px; font-weight: 600 }
+ol { margin: 0; padding-left: 22px; display: grid; gap: 8px }
+.copy { white-space: pre-wrap; background: var(--panel); padding: 12px 14px; border-radius: 10px; user-select: all; -webkit-user-select: all }
+.step { display: grid; gap: 12px; border-top: 1px solid var(--line); padding-top: 18px }
+.log { list-style: none; padding: 0 } .log li { display: flex; align-items: center; justify-content: space-between; gap: 10px; border-top: 1px solid var(--line); padding: 6px 0 }
+.log button { flex: none; min-height: 44px; min-width: 44px; background: none; border: 0; color: var(--ink); font: 500 16px Gabarito, sans-serif; text-decoration: underline; cursor: pointer }
+.figs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px } .figs b { display: block; font-size: 34px; line-height: 1.1 }
+select { width: 100%; min-height: 50px; padding: 8px 12px; font: 500 17px Gabarito, sans-serif; color: var(--ink); background: var(--bg); border: 2px solid var(--line); border-radius: 10px }
+</style>
+</head>
+<body>
+<main id="main"><h1>Prima di spendere</h1></main>
+<nav id="nav" aria-label="Sezioni"></nav>
+<div id="annuncio" class="sr" role="status"></div>
+<script type="module" src="avvisi.js"></script>
+</body>
+</html>

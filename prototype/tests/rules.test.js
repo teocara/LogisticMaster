@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {parseEuro, formatEuro, weeksUntil, bufferTarget, weeklyTarget, allocate, streak, purchaseWeeks, illustrate, isLongTerm} from '../rules.js';
+import {parseEuro, formatEuro, weeksUntil, bufferTarget, weeklyTarget, allocate, streak, purchaseWeeks, illustrate, isLongTerm, grow} from '../rules.js';
 
 test('amounts', () => {
   assert.equal(parseEuro('1.500,50'), 150050);
@@ -48,4 +48,8 @@ test('illustration', () => {
   assert.equal(illustrate(10000, 10, 0), 1200000);
   assert.ok(illustrate(10000, 10, -2) < 1200000);
   assert.ok(illustrate(10000, 10, 6) > illustrate(10000, 10, 3));
+});
+test('single amount growth', () => {
+  assert.equal(grow(6000, 10, 3), 8063);
+  assert.equal(grow(6000, 10, 0), 6000);
 });

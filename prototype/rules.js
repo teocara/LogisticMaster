@@ -59,3 +59,6 @@ export function illustrate(monthlyCents, years, annualPct) {
   for (let i = 0; i < years * 12; i++) total = total * rate + monthlyCents;
   return Math.round(total);
 }
+
+// Valore finale di un importo unico a un tasso annuo ipotetico.
+export const grow = (cents, years, annualPct) => Math.round(cents * (1 + annualPct / 100) ** years);

@@ -16,7 +16,9 @@ recommends specific products.
 cd prototype && python3 -m http.server 8000
 ```
 
-Then open <http://localhost:8000>. Data stays in your browser.
+Then open <http://localhost:8000>, or <http://localhost:8000/avvisi.html> for the
+pre-purchase reminder being tried on iPhone. Run locally, data stays in your
+browser.
 
 To run the tests (Node.js, plus a global Playwright install):
 

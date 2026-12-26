@@ -3,6 +3,17 @@
 Status: approved on 2026-12-25, for Italy only. "Granary" is a working name; trademark and
 domain checks have not been done.
 
+## Change of direction (2026-12-26)
+
+After trying the Stage 0 screens, the owner found them not useful enough. The
+core should be a reminder that arrives by itself before spending, tied to
+buying a home or investing for the family, with a 10-year figure.
+
+A two-week trial comes first, on the owner's iPhone: Apple Shortcuts sends the
+reminders and `prototype/avvisi.html` handles the decision and the log. Build a
+native iPhone app only if at least 3 purchases were skipped and the reminders
+were not switched off. This document will be revised after the trial.
+
 ## Why
 
 Many people want to save and invest but never start, or stop after a few

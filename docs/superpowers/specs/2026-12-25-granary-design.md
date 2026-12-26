@@ -14,6 +14,12 @@ reminders and `prototype/avvisi.html` handles the decision and the log. Build a
 native iPhone app only if at least 3 purchases were skipped and the reminders
 were not switched off. This document will be revised after the trial.
 
+The owner's higher priority is helping friends who are afraid of losing money.
+`prototype/simula.html` lets them live through ten invented years, crash
+included, with pretend money. It must stay unrigged: some stories end in a loss
+and in one of them selling is the better choice. It never pushes anyone to
+invest, stores nothing and recommends no product.
+
 ## Why
 
 Many people want to save and invest but never start, or stop after a few

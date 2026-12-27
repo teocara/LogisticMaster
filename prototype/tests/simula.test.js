@@ -31,10 +31,10 @@ async function next(p) { await phase('run'); await page.click('[data-do=salta]')
 
 test('one idea per step, with a way back', async () => {
   await page.goto(base); await fits();
-  assert.match(await text('.steps'), /Passo 1 di 6/); assert.match(await text('#scelti'), /100\.000 €/);
+  assert.match(await text('.steps'), /Passo 1 di 7/); assert.match(await text('#scelti'), /100\.000 €/);
   await page.locator('#somma').fill('200000'); assert.match(await text('#scelti'), /200\.000 €/);
   await page.click('[data-do=conto]'); await phase('conto'); await fits();
-  assert.match(await text('.steps'), /Passo 2 di 6/); assert.match(await text('#potere'), /110\.410 €/);
+  assert.match(await text('.steps'), /Passo 2 di 7/); assert.match(await text('#potere'), /110\.410 €/);
   await page.click('.steps button'); await phase('cifra'); assert.match(await text('#scelti'), /200\.000 €/);
 });
 test('explains the companies inside', async () => {
@@ -81,10 +81,8 @@ test('reduced motion waits for the person', async () => {
 });
 test('saying no is accepted, and restarting works', async () => {
   await toCrash(); await page.click('[data-flip=no]'); await next('scelta'); await page.click('[data-flip=no]'); await next('fine'); await page.click('[data-do=rischi]'); await phase('rischi');
-  for (const [k, t] of [['capire', 'Prima dei soldi veri'], ['no', 'Va benissimo']]) {
-    await page.click(`[data-esci=${k}]`); await phase('uscita'); assert.equal(await text('h1'), t); await fits();
-    await page.click('[data-do=rischi]'); await phase('rischi');
-  }
+  await page.click('[data-esci=no]'); await phase('uscita'); assert.equal(await text('h1'), 'Va benissimo'); await fits();
+  await page.click('[data-do=rischi]'); await phase('rischi');
   await page.click('[data-do=cifra]'); await phase('cifra');
 });
 test('monthly payments, also starting from zero', async () => {
@@ -97,4 +95,25 @@ test('monthly payments, also starting from zero', async () => {
   assert.match(await text('main'), /Hai versato\s*16\.800 €/);
   await page.click('[data-flip=no]'); await next('scelta'); await page.click('[data-flip=no]'); await next('fine'); await fits();
   assert.match(await text('main'), /Hai versato 72\.000 €/); assert.match(await text('#confronto'), /Fermi sul conto\s*72\.000 €/);
+});
+async function quiz(list) {
+  await toCrash(); await page.click('[data-flip=no]'); await next('scelta'); await page.click('[data-flip=no]'); await next('fine');
+  await page.click('[data-do=rischi]'); await phase('rischi'); await page.click('[data-do=quiz]');
+  for (const [i, a] of list.entries()) {
+    await page.waitForFunction(n => document.querySelector('main').textContent.includes(`Domanda ${n} di 5`), i + 1); await page.waitForTimeout(420); await fits();
+    await page.click(`[data-risposta=${a}]`);
+  }
+  await phase('esito'); await fits();
+}
+test('all basics in place leads to concrete actions, no product', async () => {
+  await quiz(['no', 'si', 'no', 'no', 'si']);
+  assert.equal(await text('h1'), 'Le basi ci sono'); assert.match(await text('.week'), /Scegli una cifra/);
+  const t = await text('main'); assert.match(t, /Consob/); assert.match(t, /non sono una consulenza/);
+});
+test('gaps are listed in order, unsure counts as a gap, back undoes an answer', async () => {
+  await quiz(['si', 'boh', 'no', 'no', 'si']);
+  assert.equal(await text('h1'), 'Non ancora'); assert.match(await text('main'), /2 cose da sistemare/);
+  assert.match(await text('.week'), /debiti costosi/); assert.match(await text('ol'), /Crea una riserva/);
+  await page.click('.steps button'); await phase('domanda'); assert.match(await text('main'), /Domanda 5 di 5/);
+  await page.click('[data-risposta=no]'); await phase('esito'); assert.match(await text('main'), /3 cose da sistemare/);
 });

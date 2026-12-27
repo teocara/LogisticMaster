@@ -15,6 +15,7 @@ body { padding-bottom: 24px }
 .now { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px } .now b { display: block; font-size: clamp(28px, 8.5vw, 40px); line-height: 1.1; font-variant-numeric: tabular-nums }
 .steps { display: flex; justify-content: space-between; align-items: center; min-height: 44px; padding: 0 20px; font-weight: 600 }
 .steps span { margin-left: auto } .steps button { min-height: 44px; padding: 0 12px 0 0; border: 0; background: none; color: inherit; font: inherit; text-decoration: underline; cursor: pointer }
+.field .big { display: block } .btn:disabled { opacity: .45; cursor: default }
 #anno { font-variant-numeric: tabular-nums } #valore { font-variant-numeric: tabular-nums } .total { font-size: 19px; font-weight: 600 } .facts { padding-left: 20px; display: grid; gap: 8px }
 .lines { display: grid; gap: 14px } .lines .mine { font-weight: 700 } .loss { color: var(--red); font-weight: 600 }
 input[type=range] { padding: 0 !important; border: 0 !important; background: none; accent-color: var(--red); min-height: 44px }

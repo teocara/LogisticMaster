@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {RETURNS, FIRST, STOPS, simulate, drop, buys} from '../market.js';
+import {RETURNS, FIRST, STOPS, simulate, drop, buys, paid} from '../market.js';
 const last = (...a) => simulate(10000000, ...a).at(-1);
 
 test('thirty years of data, 1996 to 2025', () => {
@@ -31,4 +31,15 @@ test('drops and the lost decade', () => {
 test('purchasing power', () => {
   assert.equal(buys(10000000, 30, 2), 5520709);
   assert.equal(buys(10000000, 0, 2), 10000000);
+});
+test('monthly payments', () => {
+  assert.equal(paid(10000000, 20000, 30), 17200000);
+  // Valore finale di ogni versamento, calcolato uno per uno.
+  let sum = 0;
+  RETURNS.forEach((r, y) => { for (let k = 0; k < 12; k++) sum += 20000 * (1 + r / 100) ** ((12 - k) / 12) * RETURNS.slice(y + 1).reduce((p, x) => p * (1 + x / 100), 1); });
+  const only = simulate(0, {}, 20000);
+  assert.ok(Math.abs(only.at(-1) - sum) < 2); console.log('200/mese:', only.at(-1) / 100);
+  assert.ok(Math.abs(simulate(10000000, {}, 20000).at(-1) - only.at(-1) - simulate(10000000, {}).at(-1)) < 2);
+  const out = simulate(0, {2002: true}, 20000);
+  assert.equal(out.at(-1) - out[7], 20000 * 12 * 23);
 });

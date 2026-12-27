@@ -87,3 +87,14 @@ test('saying no is accepted, and restarting works', async () => {
   }
   await page.click('[data-do=cifra]'); await phase('cifra');
 });
+test('monthly payments, also starting from zero', async () => {
+  await page.goto(base); await page.locator('#somma').fill('0');
+  assert.ok(await page.isDisabled('[data-do=conto]'));
+  await page.locator('#mese').fill('200'); assert.match(await text('#mensili'), /200 €/);
+  await page.click('[data-do=conto]'); await phase('conto'); await fits();
+  assert.match(await text('main'), /72\.000 €/); assert.match(await text('#potere'), /39\.750 €/);
+  await page.click('[data-do=mondo]'); await phase('mondo'); await page.click('[data-do=parti]'); await next('scelta'); await fits();
+  assert.match(await text('main'), /Hai versato\s*16\.800 €/);
+  await page.click('[data-flip=no]'); await next('scelta'); await page.click('[data-flip=no]'); await next('fine'); await fits();
+  assert.match(await text('main'), /Hai versato 72\.000 €/); assert.match(await text('#confronto'), /Fermi sul conto\s*72\.000 €/);
+});

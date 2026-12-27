@@ -12,14 +12,18 @@ export const STOPS = [2002, 2008];
 
 // Valore a inizio 1996 e poi alla fine di ogni anno.
 // flips: {2002: true} vuol dire che a fine 2002 si esce, o si rientra se si era fuori.
-export function simulate(sum, flips) {
+// monthly: versamento a inizio mese, con la crescita dell'anno divisa in 12 parti uguali.
+// Chi è uscito continua a mettere da parte gli stessi soldi, ma sul conto.
+export function simulate(sum, flips, monthly = 0) {
   let value = sum, invested = true;
   return [sum, ...RETURNS.map((r, i) => {
-    if (invested) value *= 1 + r / 100;
+    const step = invested ? (1 + r / 100) ** (1 / 12) : 1;
+    for (let k = 0; k < 12; k++) value = (value + monthly) * step;
     if (flips[FIRST + i]) invested = !invested;
     return Math.round(value);
   })];
 }
+export const paid = (sum, monthly, years) => sum + monthly * 12 * years;
 
 // Calo del mercato, in percentuale, dal massimo di fine anno precedente.
 export function drop(year) {

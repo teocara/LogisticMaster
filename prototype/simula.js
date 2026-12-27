@@ -1,23 +1,24 @@
 import {formatEuro} from './rules.js';
 import {silo} from './screens.js';
-import {FIRST, RETURNS, STOPS, buys, drop, simulate} from './market.js';
+import {FIRST, RETURNS, STOPS, buys, drop, paid, simulate} from './market.js';
 
 const main = document.getElementById('main'), $ = id => document.getElementById(id);
 const eur = c => formatEuro(Math.round(c / 1000) * 1000);
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const YEARS = RETURNS.length, INFLATION = 2;
 
-let sum = 10000000, flips = {}, at = 0, phase = '', frame = 0, lockUntil = 0, skip = null;
-const values = () => simulate(sum, flips);
+let sum = 10000000, monthly = 0, flips = {}, at = 0, phase = '', frame = 0, lockUntil = 0, skip = null;
+const values = () => simulate(sum, flips, monthly);
+const put = n => paid(sum, monthly, n);
 const invested = () => STOPS.filter(y => flips[y] && y - FIRST + 1 < at).length % 2 === 0;
 
 function chart(data, n) {
   const W = main.clientWidth, H = Math.min(330, Math.max(230, W * .6)), base = H - 28, top = 16;
-  const seen = data.slice(0, n + 1), max = Math.max(sum * 1.3, ...seen);
+  const seen = data.slice(0, n + 1), max = Math.max(put(n) * 1.3, ...seen);
   const x = i => i / YEARS * W, y = v => base - v / max * (base - top);
   const line = seen.map((v, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)} ${y(v).toFixed(1)}`).join('');
   return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Fine ${FIRST + n - 1}: ${eur(seen.at(-1))}">
-    <path class="crop" d="${line}L${x(n)} ${base}L0 ${base}z"/><path class="paid" d="M0 ${y(sum)}H${W}"/><path class="edge" d="${line}"/>
+    <path class="crop" d="${line}L${x(n)} ${base}L0 ${base}z"/><path class="paid" d="M0 ${y(sum)}L${x(n)} ${y(put(n))}"/><path class="edge" d="${line}"/>
     <rect class="field-near" y="${base}" width="${W}" height="28"/><text class="on" x="28" y="${H - 9}">1996</text><text class="on" x="${W - 28}" y="${H - 9}">2025</text></svg>`;
 }
 const bar = (label, v, max, mine = false, text = eur(v)) => `<div class="pot ${mine ? 'mine' : ''}"><div class="row"><span>${label}</span><span>${text}</span></div><div class="bar" aria-hidden="true"><i style="width:${v / max * 100}%"></i></div></div>`;
@@ -37,19 +38,19 @@ function show(name, html, focus = true) {
 
 const views = {
   cifra(focus = true) {
-    show('cifra', `<section class="body"><h1>Immagina di avere da parte</h1><p class="big" id="scelti">${eur(sum)}</p>
-      <div class="field"><label for="somma">Sposta per cambiare</label><input type="range" id="somma" min="5000" max="200000" step="5000" value="${sum / 100}"></div>
-      <button class="btn" data-do="conto">Avanti</button></section>`, focus);
+    show('cifra', `<section class="body"><h1>Immagina di avere da parte</h1><div class="field"><label for="somma">Oggi <span class="big" id="scelti">${eur(sum)}</span></label><input type="range" id="somma" min="0" max="200000" step="5000" value="${sum / 100}"></div>
+      <div class="field"><label for="mese">E ogni mese aggiungi <span class="big" id="mensili">${eur(monthly)}</span></label><input type="range" id="mese" min="0" max="2000" step="50" value="${monthly / 100}"></div>
+      <button class="btn" data-do="conto" ${sum + monthly ? '' : 'disabled'}>Avanti</button></section>`, focus);
   },
 
   conto() {
-    const left = buys(sum, YEARS, INFLATION);
+    const total = put(YEARS), left = buys(total, YEARS, INFLATION);
     show('conto', `<section class="sky"><div class="body top"><h1>Se li lasci sul conto</h1></div>
-      <svg class="chart" viewBox="0 0 360 250" role="img" aria-label="Oggi ${eur(sum)}, tra 30 anni comprano quanto ${eur(left)}">
+      <svg class="chart" viewBox="0 0 360 250" role="img" aria-label="Sul conto ${eur(total)}, ma comprano quanto ${eur(left)}">
       <path class="hill" d="M-900 178H0q90-40 190-12t170-14h900v98H-900z"/><path class="field-far" d="M-900 206H0q120-22 360 0h900v44H-900z"/>
-      ${silo(62, 96, 146, 100, 'a')}${silo(204, 96, 146, left / sum * 100, 'b')}<rect class="field-near" x="-900" y="220" width="2160" height="30"/>
-      <text class="on" x="110" y="240">Oggi</text><text class="on" x="252" y="240">Tra 30 anni</text></svg></section>
-      <section class="body"><p>I prezzi salgono. Tra 30 anni i tuoi ${eur(sum)} comprano quanto</p><p class="big" id="potere">${eur(left)}</p>
+      ${silo(62, 96, 146, 100, 'a')}${silo(204, 96, 146, left / total * 100, 'b')}<rect class="field-near" x="-900" y="220" width="2160" height="30"/>
+      <text class="on" x="110" y="240">Sul conto</text><text class="on" x="252" y="240">Cosa compri</text></svg></section>
+      <section class="body"><p>Tra 30 anni hai ${eur(total)}, ma i prezzi sono saliti. Comprano quanto</p><p class="big" id="potere">${eur(left)} di oggi</p>
       <button class="btn" data-do="mondo">Avanti</button>
       <p class="hint">Ipotesi: prezzi su del 2% l'anno, conto senza interessi.</p></section>`);
   },
@@ -83,15 +84,15 @@ const views = {
   scelta() {
     const data = values(), year = FIRST + at - 1, inside = invested();
     show('scelta', `<section class="sky storm"><div class="body top"><h1>${year}: mercato giù del ${drop(year)}%</h1></div>${chart(data, at)}</section>
-      <section class="body"><div class="now">${inside ? `<p>Avevi<b>${eur(Math.max(...data.slice(0, at + 1)))}</b></p><p>Ora hai<b>${eur(data[at])}</b></p>` : `<p>Sei fuori dal mercato<b>${eur(data[at])}</b></p>`}</div>
+      <section class="body"><div class="now">${inside ? `${monthly ? `<p>Hai versato<b>${eur(put(at))}</b></p>` : `<p>Avevi<b>${eur(Math.max(...data.slice(0, at + 1)))}</b></p>`}<p>Ora hai<b>${eur(data[at])}</b></p>` : `<p>Sei fuori dal mercato<b>${eur(data[at])}</b></p>`}</div>
       <p>Nessuno sa se scenderà ancora. <strong>Cosa fai?</strong></p>
       <div class="actions"><button class="btn quiet" data-flip="no">${inside ? 'Tengo tutto' : 'Resto fuori'}</button><button class="btn quiet" data-flip="si">${inside ? 'Vendo tutto' : 'Rientro'}</button></div></section>`);
   },
 
   fine() {
-    const mine = values().at(-1), held = simulate(sum, {}).at(-1), moved = STOPS.some(y => flips[y]);
-    show('fine', `<section class="sky"><div class="body top"><h1>Hai ${eur(mine)}</h1><p class="total">Partendo da ${eur(sum)}, dopo 30 anni</p></div>${chart(values(), YEARS)}</section>
-      <section class="body"><div class="lines" id="confronto">${bar('Sempre investiti', held, held, !moved)}${moved ? bar('Le tue scelte', mine, held, true) : ''}${bar('Fermi sul conto', sum, held)}</div>
+    const mine = values().at(-1), held = simulate(sum, {}, monthly).at(-1), total = put(YEARS), moved = STOPS.some(y => flips[y]);
+    show('fine', `<section class="sky"><div class="body top"><h1>Hai ${eur(mine)}</h1><p class="total">Hai versato ${eur(total)} in 30 anni</p></div>${chart(values(), YEARS)}</section>
+      <section class="body"><div class="lines" id="confronto">${bar('Sempre investiti', held, held, !moved)}${moved ? bar('Le tue scelte', mine, held, true) : ''}${bar('Fermi sul conto', total, held)}</div>
       <p>Con i prezzi saliti del 2% l'anno, comprano quanto <strong>${eur(buys(mine, YEARS, INFLATION))}</strong> del 1996.</p>
       <button class="btn" data-do="rischi">Avanti: può andare male?</button>
       <p class="hint">Indice MSCI World in dollari, dividendi reinvestiti. Cambio, costi e tasse avrebbero modificato il risultato.</p></section>`);
@@ -114,7 +115,14 @@ const exits = {
 document.addEventListener('click', e => {
   if (performance.now() < lockUntil) { e.preventDefault(); e.stopPropagation(); }
 }, true);
-main.addEventListener('input', e => { if (e.target.id === 'somma') { sum = Number(e.target.value) * 100; $('scelti').textContent = eur(sum); } });
+main.addEventListener('input', e => {
+  if (e.target.id === 'somma') sum = Number(e.target.value) * 100;
+  else if (e.target.id === 'mese') monthly = Number(e.target.value) * 100;
+  else return;
+  $('scelti').textContent = eur(sum);
+  $('mensili').textContent = eur(monthly);
+  main.querySelector('.btn').disabled = !(sum + monthly);
+});
 main.addEventListener('click', e => {
   const d = e.target.closest('button')?.dataset;
   if (!d) return;

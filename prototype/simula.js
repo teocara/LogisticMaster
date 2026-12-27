@@ -22,40 +22,43 @@ function chart(data, n) {
 }
 const bar = (label, v, max, mine = false, text = eur(v)) => `<div class="pot ${mine ? 'mine' : ''}"><div class="row"><span>${label}</span><span>${text}</span></div><div class="bar" aria-hidden="true"><i style="width:${v / max * 100}%"></i></div></div>`;
 
+// Sei passi, una cosa alla volta. Il quarto comprende gli anni che scorrono e i due crolli.
+const STEP = {cifra: 1, conto: 2, mondo: 3, run: 4, scelta: 4, fine: 5, rischi: 6};
+const BACK = {conto: 'cifra', mondo: 'conto', run: 'mondo', scelta: 'mondo', rischi: 'fine'};
+const steps = name => STEP[name] ? `<div class="steps">${BACK[name] ? `<button data-do="${BACK[name]}">Indietro</button>` : ''}<span>Passo ${STEP[name]} di 6</span></div>` : '';
+
 function show(name, html, focus = true) {
   phase = name;
   main.dataset.fase = name;
-  main.innerHTML = html;
+  main.innerHTML = steps(name) + html;
   lockUntil = focus ? performance.now() + 400 : 0; // il secondo tocco non deve decidere al posto tuo
   if (focus) { scrollTo(0, 0); const h = main.querySelector('h1'); h.tabIndex = -1; h.focus({preventScroll: true}); }
 }
 
-function idle() {
-  const left = buys(sum, YEARS, INFLATION);
-  $('titolo').textContent = `${eur(sum)} fermi per 30 anni`;
-  $('silos').innerHTML = `<svg class="chart" viewBox="0 0 360 250" role="img" aria-label="Sul conto restano ${eur(sum)}, ma comprano quanto ${eur(left)}">
-    <path class="hill" d="M-900 178H0q90-40 190-12t170-14h900v98H-900z"/><path class="field-far" d="M-900 206H0q120-22 360 0h900v44H-900z"/>
-    ${silo(62, 96, 146, 100, 'a')}${silo(204, 96, 146, left / sum * 100, 'b')}<rect class="field-near" x="-900" y="220" width="2160" height="30"/>
-    <text class="on" x="110" y="240">Sul conto</text><text class="on" x="252" y="240">Cosa compri</text></svg>`;
-  $('potere').innerHTML = `<p>Comprano solo quanto</p><p class="big">${eur(left)}</p>`;
-}
-
 const views = {
-  conto(focus = true) {
-    flips = {}; at = 0;
-    show('conto', `<section class="sky"><div class="body top"><h1 id="titolo"></h1></div><div id="silos"></div></section>
-      <section class="body"><div class="week" id="potere"></div>
-      <div class="field"><label for="somma">Cambia la cifra</label><input type="range" id="somma" min="5000" max="200000" step="5000" value="${sum / 100}"></div>
-      <button class="btn" data-do="mondo">E investiti nel mondo?</button>
-      <p class="hint">Ipotesi: prezzi su del 2% l'anno, conto senza interessi.</p></section>`, focus);
-    idle();
+  cifra(focus = true) {
+    show('cifra', `<section class="body"><h1>Immagina di avere da parte</h1><p class="big" id="scelti">${eur(sum)}</p>
+      <div class="field"><label for="somma">Sposta per cambiare</label><input type="range" id="somma" min="5000" max="200000" step="5000" value="${sum / 100}"></div>
+      <button class="btn" data-do="conto">Avanti</button></section>`, focus);
+  },
+
+  conto() {
+    const left = buys(sum, YEARS, INFLATION);
+    show('conto', `<section class="sky"><div class="body top"><h1>Se li lasci sul conto</h1></div>
+      <svg class="chart" viewBox="0 0 360 250" role="img" aria-label="Oggi ${eur(sum)}, tra 30 anni comprano quanto ${eur(left)}">
+      <path class="hill" d="M-900 178H0q90-40 190-12t170-14h900v98H-900z"/><path class="field-far" d="M-900 206H0q120-22 360 0h900v44H-900z"/>
+      ${silo(62, 96, 146, 100, 'a')}${silo(204, 96, 146, left / sum * 100, 'b')}<rect class="field-near" x="-900" y="220" width="2160" height="30"/>
+      <text class="on" x="110" y="240">Oggi</text><text class="on" x="252" y="240">Tra 30 anni</text></svg></section>
+      <section class="body"><p>I prezzi salgono. Tra 30 anni i tuoi ${eur(sum)} comprano quanto</p><p class="big" id="potere">${eur(left)}</p>
+      <button class="btn" data-do="mondo">Avanti</button>
+      <p class="hint">Ipotesi: prezzi su del 2% l'anno, conto senza interessi.</p></section>`);
   },
 
   mondo() {
-    show('mondo', `<section class="sky"><div class="body"><h1>Un pezzetto di 1.250 aziende</h1><p class="total">Le più grandi di 23 Paesi sviluppati</p></div></section>
+    show('mondo', `<section class="sky"><div class="body"><h1>Se li investi nel mondo</h1><p class="total">Compri un pezzetto di circa 1.250 aziende, tra le più grandi di 23 Paesi</p></div></section>
       <section class="body"><div class="lines">${[['NVIDIA', 6], ['Apple', 5], ['Microsoft', 4], ['Tutte le altre', 85]].map(([n, p]) => bar(n, p, 85, false, `${p}%`)).join('')}</div>
-      <p>Un ETF World le segue tutte insieme. Se una fallisce, restano le altre. Se una cresce, pesa di più.</p>
-      <button class="btn" data-do="parti">Parti dal 1996</button>
+      <p>Si chiama ETF World. Se un'azienda fallisce, restano le altre.</p>
+      <button class="btn" data-do="parti">Prova dal 1996 al 2025</button>
       <p class="hint">Indice MSCI World, pesi arrotondati del 2026. Circa il 73% è negli Stati Uniti. I nomi cambiano nel tempo.</p></section>`);
   },
 
@@ -81,20 +84,24 @@ const views = {
     const data = values(), year = FIRST + at - 1, inside = invested();
     show('scelta', `<section class="sky storm"><div class="body top"><h1>${year}: mercato giù del ${drop(year)}%</h1></div>${chart(data, at)}</section>
       <section class="body"><div class="now">${inside ? `<p>Avevi<b>${eur(Math.max(...data.slice(0, at + 1)))}</b></p><p>Ora hai<b>${eur(data[at])}</b></p>` : `<p>Sei fuori dal mercato<b>${eur(data[at])}</b></p>`}</div>
-      <p>${year === 2002 ? 'Tre anni di cali di fila.' : 'Tutto in un anno.'} Nessuno sa se scenderà ancora.</p>
-      <div class="actions"><button class="btn quiet" data-flip="no">${inside ? 'Resto investito' : 'Resto fuori'}</button><button class="btn quiet" data-flip="si">${inside ? 'Vendo tutto' : 'Rientro con tutto'}</button></div></section>`);
+      <p>Nessuno sa se scenderà ancora. <strong>Cosa fai?</strong></p>
+      <div class="actions"><button class="btn quiet" data-flip="no">${inside ? 'Tengo tutto' : 'Resto fuori'}</button><button class="btn quiet" data-flip="si">${inside ? 'Vendo tutto' : 'Rientro'}</button></div></section>`);
   },
 
   fine() {
     const mine = values().at(-1), held = simulate(sum, {}).at(-1), moved = STOPS.some(y => flips[y]);
     show('fine', `<section class="sky"><div class="body top"><h1>Hai ${eur(mine)}</h1><p class="total">Partendo da ${eur(sum)}, dopo 30 anni</p></div>${chart(values(), YEARS)}</section>
       <section class="body"><div class="lines" id="confronto">${bar('Sempre investiti', held, held, !moved)}${moved ? bar('Le tue scelte', mine, held, true) : ''}${bar('Fermi sul conto', sum, held)}</div>
-      <p>Con i prezzi su del 2% l'anno, i tuoi ${eur(mine)} comprano quanto <strong>${eur(buys(mine, YEARS, INFLATION))}</strong> del 1996.</p>
-      <h2>Non va sempre così</h2>
+      <p>Con i prezzi saliti del 2% l'anno, comprano quanto <strong>${eur(buys(mine, YEARS, INFLATION))}</strong> del 1996.</p>
+      <button class="btn" data-do="rischi">Avanti: può andare male?</button>
+      <p class="hint">Indice MSCI World in dollari, dividendi reinvestiti. Cambio, costi e tasse avrebbero modificato il risultato.</p></section>`);
+  },
+
+  rischi() {
+    show('rischi', `<section class="body"><h1>Sì, può andare male</h1>
       <ul class="facts"><li>Chi ha investito a fine 1999, dieci anni dopo era ancora sotto del 2%.</li><li>In Giappone la borsa ha impiegato 34 anni per tornare al record del 1989.</li><li>Il passato non garantisce il futuro.</li></ul>
-      <button class="btn" data-esci="capire">Prima dei soldi veri</button>
-      <button class="btn quiet" data-do="conto">Riprova</button><button class="btn quiet" data-esci="no">Non fa per me</button>
-      <p class="hint">Indice MSCI World 1996-2025 in dollari, dividendi reinvestiti. Il cambio con l'euro, i costi e le tasse avrebbero cambiato il risultato.</p></section>`);
+      <h2>E adesso?</h2>
+      <button class="btn" data-esci="capire">Vorrei capirne di più</button><button class="btn quiet" data-esci="no">Non fa per me</button><button class="btn quiet" data-do="cifra">Ricomincio</button></section>`);
   },
 };
 
@@ -107,21 +114,21 @@ const exits = {
 document.addEventListener('click', e => {
   if (performance.now() < lockUntil) { e.preventDefault(); e.stopPropagation(); }
 }, true);
-main.addEventListener('input', e => { if (e.target.id === 'somma') { sum = Number(e.target.value) * 100; idle(); } });
+main.addEventListener('input', e => { if (e.target.id === 'somma') { sum = Number(e.target.value) * 100; $('scelti').textContent = eur(sum); } });
 main.addEventListener('click', e => {
   const d = e.target.closest('button')?.dataset;
   if (!d) return;
   if (d.flip) { if (d.flip === 'si') flips[FIRST + at - 1] = true; views.run(); }
   if (d.do === 'salta') skip();
-  if (d.do === 'parti') views.run();
-  if (['conto', 'mondo', 'fine'].includes(d.do)) views[d.do]();
+  if (d.do === 'parti') { flips = {}; at = 0; views.run(); }
+  if (['cifra', 'conto', 'mondo', 'fine', 'rischi'].includes(d.do)) { cancelAnimationFrame(frame); views[d.do](); }
   if (d.esci) {
     const [title, body] = exits[d.esci];
-    show('uscita', `<section class="body"><h1>${title}</h1>${body}<button class="btn quiet" data-do="fine">Torna al risultato</button></section>`);
+    show('uscita', `<section class="body"><h1>${title}</h1>${body}<button class="btn quiet" data-do="rischi">Indietro</button></section>`);
   }
 });
 addEventListener('resize', () => {
   const svg = main.querySelector('.chart');
   if (svg && ['scelta', 'fine'].includes(phase)) svg.outerHTML = chart(values(), at);
 });
-views.conto(false);
+views.cifra(false);

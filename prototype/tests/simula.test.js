@@ -22,23 +22,30 @@ afterEach(async () => { await page.close(); assert.deepEqual(errors, []); });
 const text = async s => (await page.locator(s).innerText()).replace(/\s+/g, ' ');
 const phase = p => page.waitForSelector(`main[data-fase="${p}"]`).then(() => page.waitForTimeout(430));
 const fits = async () => assert.ok(await page.evaluate(() => document.documentElement.scrollWidth) <= 360);
-async function toCrash(sum) {
+async function toWorld(sum) {
   await page.goto(base); if (sum) await page.locator('#somma').fill(String(sum));
-  await page.click('[data-do=mondo]'); await phase('mondo'); await page.click('[data-do=parti]'); await next('scelta');
+  await page.click('[data-do=conto]'); await phase('conto'); await page.click('[data-do=mondo]'); await phase('mondo');
 }
+async function toCrash(sum) { await toWorld(sum); await page.click('[data-do=parti]'); await next('scelta'); }
 async function next(p) { await phase('run'); await page.click('[data-do=salta]'); await phase(p); }
 
-test('opens with idle savings, up to 200.000', async () => {
+test('one idea per step, with a way back', async () => {
   await page.goto(base); await fits();
-  assert.match(await text('h1'), /100\.000 € fermi per 30 anni/); assert.match(await text('#potere'), /55\.210 €/);
-  assert.equal(await page.getAttribute('#somma', 'max'), '200000');
-  await page.locator('#somma').fill('200000');
-  assert.match(await text('h1'), /200\.000 €/); assert.match(await text('#potere'), /110\.410 €/);
+  assert.match(await text('.steps'), /Passo 1 di 6/); assert.match(await text('#scelti'), /100\.000 €/);
+  await page.locator('#somma').fill('200000'); assert.match(await text('#scelti'), /200\.000 €/);
+  await page.click('[data-do=conto]'); await phase('conto'); await fits();
+  assert.match(await text('.steps'), /Passo 2 di 6/); assert.match(await text('#potere'), /110\.410 €/);
+  await page.click('.steps button'); await phase('cifra'); assert.match(await text('#scelti'), /200\.000 €/);
 });
 test('explains the companies inside', async () => {
-  await page.goto(base); await page.click('[data-do=mondo]'); await phase('mondo'); await fits();
+  await toWorld(); await fits();
   const t = await text('main');
   assert.match(t, /1\.250 aziende/); assert.match(t, /23 Paesi/); for (const n of ['NVIDIA', 'Apple', 'Microsoft']) assert.ok(t.includes(n));
+});
+test('going back during the years stops them and starts clean', async () => {
+  await toCrash(); await page.click('[data-flip=si]'); await phase('run'); await page.click('.steps button'); await phase('mondo');
+  await page.waitForTimeout(1200); assert.equal(await page.locator('main').getAttribute('data-fase'), 'mondo');
+  await page.click('[data-do=parti]'); await next('scelta'); assert.match(await text('main'), /Avevi/);
 });
 test('holding for thirty years', async () => {
   await toCrash(); await fits();
@@ -47,8 +54,9 @@ test('holding for thirty years', async () => {
   assert.match(await text('h1'), /41%/); await page.click('[data-flip=no]'); await next('fine'); await fits();
   assert.match(await text('h1'), /1\.011\.990 €/);
   assert.equal(await page.locator('#confronto .pot').count(), 2);
-  const t = await text('main');
-  assert.match(t, /1999/); assert.match(t, /Giappone/); assert.match(t, /dollari/); assert.match(t, /non garantisce/);
+  assert.match(await text('main'), /dollari/);
+  await page.click('[data-do=rischi]'); await phase('rischi'); await fits();
+  const t = await text('main'); assert.match(t, /1999/); assert.match(t, /Giappone/); assert.match(t, /non garantisce/);
 });
 test('selling, then coming back', async () => {
   await toCrash(200000); await page.click('[data-flip=si]'); await next('scelta');
@@ -57,25 +65,25 @@ test('selling, then coming back', async () => {
   assert.equal(await page.locator('#confronto .pot').count(), 3); assert.match(await text('#confronto .mine'), /Le tue scelte/);
 });
 test('double tap does not decide in the crash', async () => {
-  await page.goto(base); await page.click('[data-do=mondo]'); await phase('mondo'); await page.click('[data-do=parti]'); await phase('run');
+  await toWorld(); await page.click('[data-do=parti]'); await phase('run');
   const b = await page.locator('[data-do=salta]').boundingBox();
   for (let i = 0; i < 2; i++) { await page.mouse.click(b.x + 50, b.y + 20); await page.waitForTimeout(120); }
   await page.waitForTimeout(400); assert.equal(await page.locator('main').getAttribute('data-fase'), 'scelta');
 });
 test('years run by themselves', async () => {
-  await page.goto(base); await page.click('[data-do=mondo]'); await phase('mondo'); await page.click('[data-do=parti]');
+  await toWorld(); await page.click('[data-do=parti]');
   await page.waitForFunction(() => document.querySelector('h1').textContent === '1998');
 });
 test('reduced motion waits for the person', async () => {
-  await page.emulateMedia({reducedMotion: 'reduce'}); await page.goto(base); await page.click('[data-do=mondo]'); await phase('mondo'); await page.click('[data-do=parti]');
+  await page.emulateMedia({reducedMotion: 'reduce'}); await toWorld(); await page.click('[data-do=parti]');
   await page.waitForTimeout(500); assert.equal(await page.locator('main').getAttribute('data-fase'), 'run');
   await page.click('[data-do=salta]'); await phase('scelta');
 });
 test('saying no is accepted, and restarting works', async () => {
-  await toCrash(); await page.click('[data-flip=no]'); await next('scelta'); await page.click('[data-flip=no]'); await next('fine');
+  await toCrash(); await page.click('[data-flip=no]'); await next('scelta'); await page.click('[data-flip=no]'); await next('fine'); await page.click('[data-do=rischi]'); await phase('rischi');
   for (const [k, t] of [['capire', 'Prima dei soldi veri'], ['no', 'Va benissimo']]) {
     await page.click(`[data-esci=${k}]`); await phase('uscita'); assert.equal(await text('h1'), t); await fits();
-    await page.click('[data-do=fine]'); await phase('fine');
+    await page.click('[data-do=rischi]'); await phase('rischi');
   }
-  await page.click('[data-do=conto]'); await phase('conto');
+  await page.click('[data-do=cifra]'); await phase('cifra');
 });
